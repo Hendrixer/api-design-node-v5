@@ -3,7 +3,8 @@ import bcrypt from 'bcrypt';
 import { db } from '../db/connection.ts';
 import { users, type NewUser } from '../db/schema.ts';
 import { generateToken } from '../utils/jwt.ts';
-import { hashPassword } from '../utils/passwords.ts';
+import { comparePasswords, hashPassword } from '../utils/passwords.ts';
+import { eq } from 'drizzle-orm';
 
 export async function register(req: Request<unknown, unknown, NewUser>, res: Response) {
     try {
@@ -37,3 +38,45 @@ export async function register(req: Request<unknown, unknown, NewUser>, res: Res
         res.status(500).json({ error: 'Failed to create user' });
     }
 }
+
+export async function login(req: Request, res: Response) {
+    try {
+        const { email, password } = req.body;
+        const user = await db.query.users.findFirst({ 
+            where: eq(users.email, email),
+        });
+
+        if (!user) {
+            return res.status(401).json({ error: 'Invalid credentials', });
+        }
+
+        const isValidatedPassword = await comparePasswords(password, user.password);
+
+        if (!isValidatedPassword) {
+            return res.status(401).json({ error: 'Invalid credentials', });
+        }
+
+        const token = await generateToken({
+            id: user.id,
+            email: user.email,
+            username: user.username,
+        });
+
+        return res.status(201).json({ 
+            message: 'Login success',
+            user: {
+                id: user.id,
+                email: user.email,
+                username: user.username,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                createdAt: user.createdAt,
+            },
+            token,
+        });
+    } catch(err) {
+        console.error('Login error', err);
+        res.status(500).json({ error: 'Failed to login' });
+    }
+}
+
