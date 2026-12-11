@@ -5,6 +5,10 @@ export interface AuthenticatedRequest extends Request {
     user?: JwtPayload;
 };
 
+export interface AuthenticatedRequestWithUser extends Request {
+    user: JwtPayload;
+};
+
 export async function authenticateToken(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
         const authHeader = req.headers['authorization'];
