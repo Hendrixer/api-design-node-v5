@@ -79,6 +79,42 @@ export async function getUserHabits(req: AuthenticatedRequest, res: Response) {
 
 }
 
+export async function getUserHabit(req: AuthenticatedRequest, res: Response) {
+    try {
+        const { id }= req.params;
+        const userHabitWithTags = await db.query.habits.findFirst({
+            // TODO: Remove non null assertion and improves types to reflect that the request is guaranteed to have the user object at this point.
+            where: and(eq(habits.userId, req.user!.id), eq(habits.id, id)),
+            with: {
+                habitTags: {
+                    with: {
+                        tag: true,
+                    }
+                }
+            },
+        });
+
+        if (!userHabitWithTags) {
+            return res.status(401).json({ error: 'No habit found' });
+        }
+
+        // Transform the data for response.
+          const habitWithTags = {
+            ...userHabitWithTags,
+            tags: userHabitWithTags.habitTags.map((habitTag) =>  habitTag.tag),
+            habitTags: undefined,
+          }
+
+        res.json({
+            habit: habitWithTags,
+        });
+
+    } catch(err) {
+        console.error('Get habit error', err);
+        res.status(500).json({ error:'Failed to fetch habit' });
+    }
+}
+
 export async function updateHabit(req: AuthenticatedRequest, res: Response) {
     try {
         const { id }= req.params;
