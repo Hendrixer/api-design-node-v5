@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { validateBody, validateParams } from '../middleware/validation.ts';
 import { record, z } from 'zod';
 import { authenticateToken } from '../middleware/auth.ts';
-import { createHabit, deleteHabit, getUserHabit, getUserHabits, updateHabit } from '../controllers/habitcontroller.ts';
+import { completeHabit, createHabit, deleteHabit, getUserHabit, getUserHabits, updateHabit } from '../controllers/habitcontroller.ts';
 
 const createHabitSchema = z.object({
     name: z.string(),
@@ -40,8 +40,6 @@ router.patch('/:id', validateBody(updateHabitSchema), updateHabit);
 
 router.delete('/:id', deleteHabit);
 
-router.post('/:id/complete', (req, res) => {
-    res.json({ message: 'completed habit' });
-});
+router.post('/:id/complete', completeHabit);
 
 export default router;

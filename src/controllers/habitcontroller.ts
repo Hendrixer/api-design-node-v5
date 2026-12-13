@@ -166,7 +166,7 @@ export async function updateHabit(req: AuthenticatedRequest, res: Response) {
 
 export async function deleteHabit(req: AuthenticatedRequest, res: Response) {
     try {
-        const { id }= req.params;
+        const { id } = req.params;
         
         const [deletedHabit] = await db.delete(habits)
         .where(and(
@@ -183,5 +183,29 @@ export async function deleteHabit(req: AuthenticatedRequest, res: Response) {
     } catch(err) {
         console.error('Delete habit error', err);
         res.status(500).json({ error: 'Failed to delete habit' });
+    }
+}
+
+export async function completeHabit(req: AuthenticatedRequest, res: Response) {
+    try {
+        const { id } = req.params;
+
+        const [completedHabit] = await db.update(habits).set({
+            isActive: true,
+        }).where(and(
+            eq(habits.id, id), 
+            // TODO: Remove non null assertion and improve types to reflect that the request is guaranteed to have the user object at this point.
+            eq(habits.userId, req.user!.id)
+        )).returning();
+
+        res.json({ 
+            message: 'Habit was marked as complete',
+            completeHabit,
+        })
+
+    } catch(err) {
+        console.error('Complete habit error', err);
+        res.status(500).json({ error: 'Failed to mark habit as complete' });
+
     }
 }
