@@ -191,7 +191,7 @@ export async function completeHabit(req: AuthenticatedRequest, res: Response) {
         const { id } = req.params;
 
         const [completedHabit] = await db.update(habits).set({
-            isActive: true,
+            isActive: false,
         }).where(and(
             eq(habits.id, id), 
             // TODO: Remove non null assertion and improve types to reflect that the request is guaranteed to have the user object at this point.
@@ -200,7 +200,7 @@ export async function completeHabit(req: AuthenticatedRequest, res: Response) {
 
         res.json({ 
             message: 'Habit was marked as complete',
-            completeHabit,
+            completedHabit,
         })
 
     } catch(err) {
