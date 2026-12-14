@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { desc } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 import type { AuthenticatedRequest } from "../middleware/auth.ts";
 import { db } from '../db/connection.ts';
 import { users } from '../db/schema.ts';
@@ -20,5 +20,29 @@ export async function getUsers(req: AuthenticatedRequest, res: Response) {
     } catch(err) {
         console.error('Get users error', err);
         res.status(500).json({ error:'Failed to fetch users' });
+    }
+}
+
+export async function getUser(req: AuthenticatedRequest, res: Response) {
+    try {
+        const { id } = req.params;
+
+        /**  No need to check the req.user.id since the authenticateToken middleware runs before this handler, 
+          *  so the user is guaranteed to be authenticated if we get to this point.
+        **/
+        const user = await db.query.users.findFirst({
+            where: eq(users.id, id),
+        });
+
+        if (!user) {
+            res.status(404).json({ message: 'No user found' });
+        }
+
+        res.json({
+            user,
+        });
+    } catch(err) {
+        console.error('Get user error', err);
+        res.status(500).json({ error:'Failed to fetch user' });
     }
 }
