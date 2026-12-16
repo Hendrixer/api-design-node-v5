@@ -82,7 +82,7 @@ export async function getUserHabits(req: AuthenticatedRequest, res: Response) {
 export async function getUserHabit(req: AuthenticatedRequest, res: Response) {
     try {
         const { id }= req.params;
-        const userHabitWithTags = await db.query.habits.findFirst({
+        const habit = await db.query.habits.findFirst({
             // TODO: Remove non null assertion and improve types to reflect that the request is guaranteed to have the user object at this point.
             where: and(eq(habits.userId, req.user!.id), eq(habits.id, id)),
             with: {
@@ -90,20 +90,24 @@ export async function getUserHabit(req: AuthenticatedRequest, res: Response) {
                     with: {
                         tag: true,
                     }
+                },
+                entries: {
+                    orderBy: [desc(entries.completionDate)],
+                    limit: 10 // Recent entries only
                 }
             },
         });
 
-        if (!userHabitWithTags) {
-            return res.status(401).json({ error: 'No habit found' });
+        if (!habit) {
+            return res.status(404).json({ error: 'No habit found' });
         }
 
         // Transform the data for response.
           const habitWithTags = {
-            ...userHabitWithTags,
-            tags: userHabitWithTags.habitTags.map((habitTag) =>  habitTag.tag),
+            ...habit,
+            tags: habit.habitTags.map((habitTag) =>  habitTag.tag),
             habitTags: undefined,
-          }
+          };
 
         res.json({
             habit: habitWithTags,
@@ -133,7 +137,7 @@ export async function updateHabit(req: AuthenticatedRequest, res: Response) {
             .returning();
 
             if (!updatedHabit) {
-                return res.status(401).end();
+                throw new Error('Habit not found');
             }
 
             if (tagIds) {
@@ -159,6 +163,9 @@ export async function updateHabit(req: AuthenticatedRequest, res: Response) {
             habit: result,
         });
     } catch(err) {
+        if (err instanceof Error && err.message === 'Habit not found') {
+            return res.status(404).json({ error: 'Habit not found' });
+        }
         console.error('Update habit error', err);
         res.status(500).json({ error: 'Failed to update habit' });
     }
@@ -176,10 +183,10 @@ export async function deleteHabit(req: AuthenticatedRequest, res: Response) {
         )).returning();
 
         if (!deletedHabit) {
-            return res.status(401).end();
+            return res.status(404).json({ error: 'Habit not found', });
         }
 
-        res.status(204).json({ message: 'Habit deleted', });
+        res.status(204).json({ message: 'Habit deleted successfully', });
     } catch(err) {
         console.error('Delete habit error', err);
         res.status(500).json({ error: 'Failed to delete habit' });

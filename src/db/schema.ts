@@ -1,6 +1,9 @@
-import { pgTable, uuid, varchar, text, timestamp, boolean, integer } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, text, timestamp, boolean, integer, pgEnum } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
+
+export const FREQUENCY = ['daily', 'weekly', 'monthly'] as const;
+export const frequencyEnum = pgEnum('frequency', FREQUENCY);
 
 export const users = pgTable('users', {
     id: uuid('id').primaryKey().defaultRandom(),
@@ -18,7 +21,7 @@ export const habits = pgTable('habits', {
     userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     name: varchar('name', { length: 100 }).notNull(),
     description: text('description'),
-    frequency: varchar('frequency', { length: 20 }).notNull(),
+    frequency: frequencyEnum().notNull(),
     targetCount: integer('target_count').default(1),
     isActive: boolean('is_active').default(true).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
