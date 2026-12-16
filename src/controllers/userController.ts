@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { eq, desc } from 'drizzle-orm';
+import { and, eq, desc } from 'drizzle-orm';
 import type { AuthenticatedRequest } from "../middleware/auth.ts";
 import { db } from '../db/connection.ts';
 import { users } from '../db/schema.ts';
@@ -45,4 +45,34 @@ export async function getUser(req: AuthenticatedRequest, res: Response) {
         console.error('Get user error', err);
         res.status(500).json({ error:'Failed to fetch user' });
     }
+}
+
+export async function updateUser(req: AuthenticatedRequest, res: Response) {
+    try {
+        const { id } = req.params;
+        const { body: userUpdates, user: authenticatedUser } = req;
+
+        const [updatedUser] = await db.update(users).set({
+            ...userUpdates,
+            updatedAt: new Date(),
+        }).where(and(
+            eq(users.id, id),
+            // TODO: Update to not need the non-null assertion.
+            eq(users.id, authenticatedUser!.id),
+        )).returning();
+
+        if (!updatedUser) {
+            res.status(401).end();
+        } 
+
+        res.json({ 
+            message: 'User was updated',
+            user: updatedUser,
+        });
+
+    } catch(err) {
+        console.error('Update user error', err);
+        res.status(500).json({ error:'Failed to update user' });
+    }
+
 }
