@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticateToken } from '../middleware/auth.ts';
-import { getUser, getUsers, updateUser } from '../controllers/userController.ts';
+import { deleteUser, getUser, getUsers, updateUser } from '../controllers/userController.ts';
 import { validateBody } from '../middleware/validation.ts';
 
 const updateUserSchema = z.strictObject({
@@ -21,8 +21,6 @@ router.get('/:id', getUser);
 
 router.put('/:id', validateBody(updateUserSchema), updateUser);
 
-router.delete('/:id', (req, res) => {
-    res.status(204).json({ message: 'user deleted' });
-});
+router.delete('/:id', deleteUser);
 
 export default router;
