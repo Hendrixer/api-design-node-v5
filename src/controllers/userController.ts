@@ -52,6 +52,10 @@ export async function updateUser(req: AuthenticatedRequest, res: Response) {
         const { id } = req.params;
         const { body: userUpdates, user: authenticatedUser } = req;
 
+        // TODO: Reassess, should only the current user be able to delete their user entity, 
+        // - or should the authenticated user be allowed to delete any user,
+        // - or should the authenticated user be allowed to delete any user other then themselves, 
+        // because, why would the current user delete their access?
         const [updatedUser] = await db.update(users).set({
             ...userUpdates,
             updatedAt: new Date(),
@@ -75,4 +79,27 @@ export async function updateUser(req: AuthenticatedRequest, res: Response) {
         res.status(500).json({ error:'Failed to update user' });
     }
 
+}
+
+export async function deleteUser(req: AuthenticatedRequest, res: Response) {
+    try {
+        const { id } = req.params;
+
+        const [deletedUser] = await db.delete(users).where(
+            and(
+                eq(users.id, id), 
+                // TODO: Update to not need the non-null assertion.
+                eq(users.id, req.user!.id),
+            )
+        ).returning();
+
+        if (!deletedUser) {
+            res.status(401).end();
+        }
+
+        res.status(204).json({ message: 'User deleted', });
+    } catch(err) {
+        console.error('Delete user error', err);
+        res.status(500).json({ error: 'Failed to delete habit', });
+    }
 }
