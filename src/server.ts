@@ -6,6 +6,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import { isTest } from '../env.ts';
+import { APIError, errorHandler } from './middleware/errorHandler.ts';
 
 // Create Express application.
 const app = express();
@@ -18,6 +19,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev', {
     skip: () => isTest(),
 }));
+
+// To test that error handler middleware works as expected.
+// app.use((_, __, next) => {
+//     next(new APIError('validation error', 'ValidationError', 400));
+// });
 
 app.get('/health', (req, res) => {
     res.status(200).json({ 
@@ -33,6 +39,9 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/habits', habitRoutes);
+
+// Error handler middleware.
+app.use(errorHandler);
 
 /**  DUPLICATE ROUTES **/
 

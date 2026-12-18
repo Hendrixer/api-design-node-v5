@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validateBody, validateParams } from '../middleware/validation.ts';
-import { record, z } from 'zod';
+import { z } from 'zod';
 import { authenticateToken } from '../middleware/auth.ts';
 import { completeHabit, createHabit, deleteHabit, getUserHabit, getUserHabits, updateHabit } from '../controllers/habitcontroller.ts';
 import { FREQUENCY } from '../db/schema.ts';
