@@ -17,6 +17,7 @@ export function validateBody(schema: ZodSchema, ) {
                     message: error.message,
                 }))});
             }
+            // TODO: Update to pass an instance of APIError here.
             next(err);
         }
     }
@@ -37,6 +38,7 @@ export function validateParams(schema: ZodSchema, ) {
                     message: error.message,
                 }))});
             }
+            // TODO: Update to pass an instance of APIError here.
             next(err);
         }
     }
@@ -57,6 +59,7 @@ export function validateQuery(schema: ZodSchema, ) {
                     message: error.message,
                 }))});
             }
+            // TODO: Update to pass an instance of APIError here.
             next(err);
         }
     }

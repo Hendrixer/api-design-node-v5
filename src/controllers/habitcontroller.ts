@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import type { AuthenticatedRequest, AuthenticatedRequestWithUser } from '../middleware/auth.ts';
 import { db } from '../db/connection.ts';
-import { type Tag, habits, entries, habitTags, tags, type HabitTag } from '../db/schema.ts';
+import { type Tag, habits, entries, habitTags, tags, type HabitTag, users } from '../db/schema.ts';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 
 export async function createHabit(req: AuthenticatedRequest, res: Response) {
@@ -79,7 +79,7 @@ export async function getUserHabits(req: AuthenticatedRequest, res: Response) {
 
 }
 
-export async function getUserHabit(req: AuthenticatedRequest, res: Response) {
+export async function getUserHabitById(req: AuthenticatedRequest, res: Response) {
     try {
         const { id }= req.params;
         const habit = await db.query.habits.findFirst({
@@ -196,23 +196,39 @@ export async function deleteHabit(req: AuthenticatedRequest, res: Response) {
 export async function completeHabit(req: AuthenticatedRequest, res: Response) {
     try {
         const { id } = req.params;
+        const { note } = req.body;
 
-        const [completedHabit] = await db.update(habits).set({
-            isActive: false,
-        }).where(and(
-            eq(habits.id, id), 
-            // TODO: Remove non null assertion and improve types to reflect that the request is guaranteed to have the user object at this point.
-            eq(habits.userId, req.user!.id)
-        )).returning();
+        const [habit] = await db.select().from(habits)
+            .where(and(
+                eq(habits.id, id), 
+                // TODO: Remove non null assertion and improve types to reflect that the request is guaranteed to have the user object at this point.
+                eq(users.id, req.user!.id),
+            ),
+        ); 
+        
+        if (!habit) {
+            res.status(404).json({ error: 'Habit not found', });
+        }
 
-        res.json({ 
-            message: 'Habit was marked as complete',
-            completedHabit,
-        })
+        // Check if habit is active
+        if (!habit.isActive) {
+            res.status(400).json({ error: 'Cannot complete an inactive habit', });
+        }
 
+        // Create new completion entry
+        const [newEntry] = await db.insert(entries).values({
+            habitId: id,
+            completionDate: new Date(),
+            note,
+        }).returning();
+
+        res.status(201).json({ 
+            message: 'Habit completed successfully', 
+            entry: newEntry, 
+        });
     } catch(err) {
         console.error('Complete habit error', err);
-        res.status(500).json({ error: 'Failed to mark habit as complete' });
+        res.status(500).json({ error: 'Failed to complete habit', });
 
     }
 }

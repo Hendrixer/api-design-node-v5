@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { validateBody, validateParams } from '../middleware/validation.ts';
 import { z } from 'zod';
 import { authenticateToken } from '../middleware/auth.ts';
-import { completeHabit, createHabit, deleteHabit, getUserHabit, getUserHabits, updateHabit } from '../controllers/habitcontroller.ts';
+import { completeHabit, createHabit, deleteHabit, getUserHabitById, getUserHabits, updateHabit } from '../controllers/habitcontroller.ts';
 import { FREQUENCY } from '../db/schema.ts';
 
 const createHabitSchema = z.strictObject({
@@ -39,7 +39,7 @@ router.use(authenticateToken);
 
 router.get('/', getUserHabits);
 
-router.get('/:id', validateParams(uuidSchema), getUserHabit);
+router.get('/:id', validateParams(uuidSchema), getUserHabitById);
 
 router.post('/', validateBody(createHabitSchema), createHabit);
 
